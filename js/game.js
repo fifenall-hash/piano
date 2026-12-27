@@ -220,6 +220,11 @@
         if (!this.activePointers.has(e.pointerId)) return;
         const laneIdx = this.activePointers.get(e.pointerId);
         this.activePointers.delete(e.pointerId);
+        try {
+          if (this.canvas.hasPointerCapture?.(e.pointerId)) {
+            this.canvas.releasePointerCapture(e.pointerId);
+          }
+        } catch (_) {}
         this._handleLaneRelease(laneIdx);
       };
 
@@ -232,6 +237,7 @@
       this.canvas.addEventListener('pointermove', this._onPointerMove);
       this.canvas.addEventListener('pointerup', this._onPointerUp);
       this.canvas.addEventListener('pointercancel', this._onPointerUp);
+      this.canvas.addEventListener('lostpointercapture', this._onPointerUp);
     }
 
     destroy() {
@@ -243,6 +249,7 @@
       this.canvas.removeEventListener('pointermove', this._onPointerMove);
       this.canvas.removeEventListener('pointerup', this._onPointerUp);
       this.canvas.removeEventListener('pointercancel', this._onPointerUp);
+      this.canvas.removeEventListener('lostpointercapture', this._onPointerUp);
     }
 
     resize() {
@@ -401,6 +408,35 @@
       this.rafId = requestAnimationFrame((ts) => this._loop(ts));
     }
 
+    /**
+     * Safely release all active touch pointers, pointer captures, and keyboard states.
+     * Prevents stuck keys/touches when the screen locks, app backgrounds, or focus is lost.
+     */
+    releaseAllInputs() {
+      for (const pointerId of this.activePointers.keys()) {
+        try {
+          if (this.canvas.hasPointerCapture?.(pointerId)) {
+            this.canvas.releasePointerCapture(pointerId);
+          }
+        } catch (_) {}
+      }
+      this.activePointers.clear();
+
+      for (let i = 0; i < this.keyDown.length; i++) {
+        this.keyDown[i] = false;
+        this.keyPressAnim[i] = 0;
+        this.keyFlash[i] = 0;
+      }
+
+      if (this.notes && this.notes.length) {
+        for (let i = 0; i < this.notes.length; i++) {
+          if (this.notes[i].state === 'holding') {
+            this.notes[i].state = 'hit';
+          }
+        }
+      }
+    }
+
     stop() {
       this.running = false;
       this.paused = false;
@@ -408,21 +444,41 @@
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
-      this.activePointers.clear();
+      this.releaseAllInputs();
+    }
+
+    pause(reason = 'manual') {
+      this.releaseAllInputs();
+      if (!this.running || this.paused) return false;
+      this.paused = true;
+      this.pauseStartAudioTime = this._nowAudio();
+      this.audio.stopAllVoices?.();
+      if (reason === 'background' || reason === 'blur') {
+        this.audio.suspend?.();
+      }
+      if (this.callbacks.onPauseChange) this.callbacks.onPauseChange(true, reason);
+      return true;
+    }
+
+    resume() {
+      if (!this.running || !this.paused) return false;
+      this.releaseAllInputs();
+      this.audio.resume?.();
+      const now = this._nowAudio();
+      this.pausedAccumSec += Math.max(0, now - this.pauseStartAudioTime);
+      this.paused = false;
+      this.lastFrameTs = performance.now();
+      this.resize();
+      if (this.callbacks.onPauseChange) this.callbacks.onPauseChange(false, 'resume');
+      return true;
     }
 
     togglePause() {
       if (!this.running) return;
-      const now = this._nowAudio();
       if (!this.paused) {
-        this.paused = true;
-        this.pauseStartAudioTime = now;
-        if (this.callbacks.onPauseChange) this.callbacks.onPauseChange(true);
+        this.pause('manual');
       } else {
-        this.pausedAccumSec += now - this.pauseStartAudioTime;
-        this.paused = false;
-        this.lastFrameTs = performance.now();
-        if (this.callbacks.onPauseChange) this.callbacks.onPauseChange(false);
+        this.resume();
       }
     }
 

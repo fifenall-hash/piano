@@ -140,16 +140,31 @@
 
       const press = (e) => {
         e.preventDefault();
+        try { el.setPointerCapture?.(e.pointerId); } catch (_) {}
         triggerSoundcheckLane(idx, true);
       };
-      const release = () => triggerSoundcheckLane(idx, false);
+      const release = (e) => {
+        try {
+          if (e && e.pointerId !== undefined && el.hasPointerCapture?.(e.pointerId)) {
+            el.releasePointerCapture(e.pointerId);
+          }
+        } catch (_) {}
+        triggerSoundcheckLane(idx, false);
+      };
 
       el.addEventListener('pointerdown', press);
       el.addEventListener('pointerup', release);
       el.addEventListener('pointerleave', release);
       el.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release);
 
       container.appendChild(el);
+    });
+  }
+
+  function clearSoundcheckKeys() {
+    document.querySelectorAll('#mini-piano-keys .mini-key.active').forEach((el) => {
+      el.classList.remove('active');
     });
   }
 
@@ -318,7 +333,14 @@
     if (!game) {
       game = new PianoRhythmGame($('game-canvas'), audio, {
         onHudUpdate: updateHud,
-        onPauseChange: (paused) => {
+        onPauseChange: (paused, reason) => {
+          if (paused) {
+            const p = getSelectedPiece();
+            $('pause-piece-label').textContent =
+              reason === 'background' || reason === 'blur'
+                ? `${p.title} — 화면 전환으로 자동 일시정지되었습니다.`
+                : `${p.title} (${p.curriculum})`;
+          }
           $('pause-overlay').classList.toggle('hidden', !paused);
         },
         onFinish: showResultScreen
@@ -539,8 +561,14 @@
 
     // Play & Pause Controls
     $('btn-play-main').addEventListener('click', startSelectedPiece);
-    $('btn-pause').addEventListener('click', () => game && game.togglePause());
-    $('btn-resume').addEventListener('click', () => game && game.togglePause());
+    $('btn-pause').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      if (game) game.togglePause();
+    });
+    $('btn-resume').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      if (game) game.resume();
+    });
     $('btn-restart').addEventListener('click', startSelectedPiece);
     $('btn-quit').addEventListener('click', () => {
       if (game) game.stop();
@@ -599,6 +627,71 @@
       state.settings.offsetMs = parseInt(e.target.value, 10);
       $('val-offset').textContent = `${state.settings.offsetMs > 0 ? '+' : ''}${state.settings.offsetMs}ms`;
       saveSettings();
+    });
+
+    // App lifecycle safety: auto-pause & release all touch/key/focus state on screen off / background / blur
+    const handleAppSuspend = (reason) => {
+      clearSoundcheckKeys();
+
+      if (state.rebindingLane !== null) {
+        state.rebindingLane = null;
+        const hint = $('rebind-hint');
+        if (hint) hint.textContent = '화면 전환으로 키 변경이 취소되었습니다.';
+        renderSettingsKeys();
+      }
+
+      if (state.previewingPieceId !== null) {
+        audio.stopPreview();
+        state.previewingPieceId = null;
+        renderRepertoire();
+      }
+
+      if (document.activeElement && typeof document.activeElement.blur === 'function' && document.activeElement !== document.body) {
+        document.activeElement.blur();
+      }
+
+      if (game && game.running) {
+        game.pause(reason);
+      } else {
+        if (game) game.releaseAllInputs();
+        audio.stopAllVoices();
+        audio.suspend();
+      }
+    };
+
+    const handleAppWake = () => {
+      clearSoundcheckKeys();
+      if (game) {
+        game.releaseAllInputs();
+        if (game.running) game.resize();
+      }
+      if (!state.inGame) {
+        audio.resume();
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        handleAppSuspend('background');
+      } else {
+        handleAppWake();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      handleAppSuspend('blur');
+    });
+
+    window.addEventListener('pagehide', () => {
+      handleAppSuspend('background');
+    });
+
+    window.addEventListener('focus', () => {
+      handleAppWake();
+    });
+
+    window.addEventListener('pageshow', () => {
+      handleAppWake();
     });
 
     // PWA Install Controls

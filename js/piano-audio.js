@@ -191,6 +191,35 @@
       return ctx ? ctx.currentTime : 0;
     }
 
+    stopAllVoices() {
+      if (!this.ctx) {
+        this.activeVoices = [];
+        return;
+      }
+      const now = this.ctx.currentTime;
+      const voices = this.activeVoices.splice(0, this.activeVoices.length);
+      voices.forEach((v) => {
+        try {
+          v.env.gain.cancelScheduledValues(now);
+          v.env.gain.setValueAtTime(Math.max(0.0001, v.env.gain.value), now);
+          v.env.gain.linearRampToValueAtTime(0.0001, now + 0.025);
+          v.stopAt(now + 0.03);
+        } catch (_) {}
+      });
+    }
+
+    suspend() {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    }
+
+    resume() {
+      if (this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
     _pruneVoices() {
       const now = this.ctx ? this.ctx.currentTime : 0;
       this.activeVoices = this.activeVoices.filter((v) => v.endTime > now);

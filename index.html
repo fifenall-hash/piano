@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0b10" />
+  <meta name="description" content="PIANO — 왼손·오른손 열 손가락으로 실제 클래식 피아노 명곡(바이엘~체르니~월광 소나타)을 연주하는 10건반 피아노 리듬액션 게임." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PIANO" />
+
+  <title>PIANO — 10-Finger Classical Rhythm Action</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/png" href="./icons/favicon-64.png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== TOP CONCERT BAR ==================== -->
+    <header id="topbar" class="topbar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="PIANO App Icon" class="brand-icon" />
+        <div class="brand-text">
+          <span class="brand-name">PIANO</span>
+          <span class="brand-sub">10-Finger Classical Rhythm</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-install-top" type="button" class="btn btn-gold-outline" title="앱 간편 설치">
+          <span>⬇</span>
+          <span>앱 설치</span>
+        </button>
+        <button id="btn-open-settings" type="button" class="btn btn-icon" title="건반·오디오 설정" aria-label="설정">
+          ⚙
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== LOBBY / REPERTOIRE SELECT ==================== -->
+    <main id="lobby-screen" class="screen">
+      <div class="lobby-wrap">
+        <!-- PWA Install Banner -->
+        <section id="install-banner" class="install-banner hidden">
+          <div class="install-banner-left">
+            <img src="./icons/icon-192.png" alt="PIANO 아이콘" class="install-banner-icon" />
+            <div>
+              <div class="install-banner-title">PIANO 앱 간편 설치 (오프라인 연주 지원)</div>
+              <div class="install-banner-desc">바탕화면이나 홈 화면에 설치해 전체화면 그랜드 피아노로 바로 연주하세요.</div>
+            </div>
+          </div>
+          <div class="install-banner-actions">
+            <button id="btn-install-banner" type="button" class="btn btn-gold">⬇ 간편 설치</button>
+            <button id="btn-dismiss-banner" type="button" class="btn btn-icon" aria-label="닫기">✕</button>
+          </div>
+        </section>
+
+        <!-- Concert Hero & Interactive 10-Key Soundcheck Piano -->
+        <section class="hero-card">
+          <div class="hero-info">
+            <div class="hero-kicker">
+              <span class="gold-dot"></span>
+              <span>CONCERT GRAND · 10-FINGER REAL FINGERING</span>
+            </div>
+            <h1 class="hero-title">열 손가락 운지로 연주하는 정통 클래식 피아노</h1>
+            <p class="hero-desc">
+              입문 <strong>바이엘</strong>부터 <strong>부르크뮐러 · 체르니 100 · 소나티네 · 체르니 30 · 베토벤 · 모차르트 · 월광 3악장(PRO)</strong>까지.
+              실제 피아노 곡의 음정과 손가락 운지를 10건반 그랜드 피아노에 그대로 옮겼습니다.
+            </p>
+            <div class="hero-preset-row">
+              <span class="preset-label">키보드 배열:</span>
+              <div id="hero-preset-pills" class="preset-pills"></div>
+            </div>
+          </div>
+
+          <!-- Interactive Mini 10-Key Realistic Grand Piano (Click or Type to Soundcheck!) -->
+          <div class="soundcheck-wrap">
+            <div class="soundcheck-head">
+              <span class="soundcheck-title">🎹 10건반 사운드체크 (키보드 입력 또는 클릭)</span>
+              <span id="soundcheck-note" class="soundcheck-note">손가락을 올려 눌러보세요</span>
+            </div>
+            <div class="mini-piano-stage">
+              <div class="mini-felt">
+                <span class="felt-lh">왼손 (LH)</span>
+                <span class="felt-rh">오른손 (RH)</span>
+              </div>
+              <div id="mini-piano-keys" class="mini-piano-keys" aria-label="10건반 피아노 프리뷰"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Curriculum Filter Bar -->
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">REPERTOIRE CURRICULUM</h2>
+            <p class="section-sub">입문(바이엘)부터 프로(월광 3악장)까지 단계별 클래식 명곡 9선</p>
+          </div>
+          <div class="filter-tabs" role="tablist" aria-label="과정 필터">
+            <button type="button" class="filter-btn active" data-filter="all">전체 (9)</button>
+            <button type="button" class="filter-btn" data-filter="beginner">입문·초급</button>
+            <button type="button" class="filter-btn" data-filter="intermediate">중급 (체르니100)</button>
+            <button type="button" class="filter-btn" data-filter="advanced">상급 (체르니30+)</button>
+            <button type="button" class="filter-btn" data-filter="pro">PRO</button>
+          </div>
+        </div>
+
+        <!-- Repertoire Grid -->
+        <section id="repertoire-grid" class="repertoire-grid" aria-label="클래식 피아노 곡 목록"></section>
+
+        <!-- Performance Launch Dock -->
+        <section class="launch-dock">
+          <div class="launch-selected">
+            <span id="dock-tier-badge" class="dock-badge">LV.1 입문</span>
+            <div class="dock-title-wrap">
+              <strong id="dock-song-title">바이엘 Op.101 5손가락 에튀드</strong>
+              <span id="dock-song-meta">C Major · 4/4 · 92 BPM</span>
+            </div>
+          </div>
+
+          <div class="launch-controls">
+            <!-- Hand Mode -->
+            <div class="ctrl-group" title="연습할 손을 선택합니다">
+              <span class="ctrl-label">연주 모드</span>
+              <div class="segmented" id="hand-mode-group">
+                <button type="button" class="seg-btn active" data-hand="both">양손</button>
+                <button type="button" class="seg-btn" data-hand="right">오른손</button>
+                <button type="button" class="seg-btn" data-hand="left">왼손</button>
+              </div>
+            </div>
+
+            <!-- Tempo -->
+            <div class="ctrl-group" title="원곡 대비 연주 템포를 조절합니다">
+              <span class="ctrl-label">템포</span>
+              <div class="stepper">
+                <button id="tempo-minus" type="button" class="step-btn" aria-label="템포 느리게">−</button>
+                <span id="tempo-display" class="step-val">100%</span>
+                <button id="tempo-plus" type="button" class="step-btn" aria-label="템포 빠르게">+</button>
+              </div>
+            </div>
+
+            <!-- Scroll Speed -->
+            <div class="ctrl-group" title="노트 낙하 속도">
+              <span class="ctrl-label">낙하 속도</span>
+              <div class="stepper">
+                <button id="speed-minus" type="button" class="step-btn" aria-label="속도 감소">−</button>
+                <span id="speed-display" class="step-val">1.4x</span>
+                <button id="speed-plus" type="button" class="step-btn" aria-label="속도 증가">+</button>
+              </div>
+            </div>
+
+            <button id="btn-autoplay-chip" type="button" class="chip-btn">AUTO: OFF</button>
+          </div>
+
+          <button id="btn-play-main" type="button" class="btn btn-gold btn-play-main">
+            ▶ 연주 시작
+          </button>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== PLAY SCREEN ==================== -->
+    <section id="play-screen" class="screen hidden">
+      <header id="game-hud" class="game-hud">
+        <div class="hud-left">
+          <button id="btn-pause" type="button" class="btn btn-icon-sm" title="일시정지 (ESC)">⏸</button>
+          <div class="hud-piece">
+            <div id="hud-title" class="hud-title">Piece Title</div>
+            <div id="hud-sub" class="hud-sub">C Major · 100% Tempo</div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-progress-track">
+            <div id="hud-progress-fill" class="hud-progress-fill"></div>
+          </div>
+          <div class="hud-bars">
+            <div class="bar-wrap">
+              <span class="bar-label">HP</span>
+              <div class="bar-track"><div id="hud-hp-fill" class="bar-fill hp"></div></div>
+            </div>
+            <div class="bar-wrap">
+              <span class="bar-label">RESONANCE</span>
+              <div class="bar-track"><div id="hud-res-fill" class="bar-fill res"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-stat">
+            <span class="hud-stat-label">SCORE</span>
+            <span id="hud-score" class="hud-stat-val">000000</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat-label">ACCURACY</span>
+            <span id="hud-acc" class="hud-stat-val">100.0%</span>
+          </div>
+        </div>
+      </header>
+
+      <div id="stage-container" class="stage-container">
+        <canvas id="game-canvas"></canvas>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="modal-backdrop hidden">
+        <div class="modal-card modal-compact">
+          <h2 class="modal-title">PAUSED</h2>
+          <p id="pause-piece-label" class="modal-sub">연주가 일시정지되었습니다.</p>
+          <div class="modal-actions-col">
+            <button id="btn-resume" type="button" class="btn btn-gold">▶ 계속 연주하기</button>
+            <button id="btn-restart" type="button" class="btn btn-subtle">↺ 처음부터 다시 연주</button>
+            <button id="btn-quit" type="button" class="btn btn-subtle">← 곡 목록으로 돌아가기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RESULT SCREEN ==================== -->
+    <section id="result-screen" class="screen hidden">
+      <div class="result-wrap">
+        <div class="result-card">
+          <div class="result-head">
+            <div>
+              <div id="res-curriculum" class="res-kicker">CURRICULUM</div>
+              <h2 id="res-title" class="res-title">Piece Title</h2>
+              <div id="res-meta" class="res-meta">양손 · 100% 템포</div>
+            </div>
+            <div id="res-grade" class="res-grade">S+</div>
+          </div>
+
+          <div id="res-badges" class="res-badges"></div>
+
+          <div class="res-metrics">
+            <div class="res-metric">
+              <span class="res-metric-label">FINAL SCORE</span>
+              <strong id="res-score" class="res-metric-val">0</strong>
+            </div>
+            <div class="res-metric">
+              <span class="res-metric-label">ACCURACY</span>
+              <strong id="res-acc" class="res-metric-val">100.0%</strong>
+            </div>
+            <div class="res-metric">
+              <span class="res-metric-label">MAX COMBO</span>
+              <strong id="res-combo" class="res-metric-val">0</strong>
+            </div>
+          </div>
+
+          <div class="res-judges">
+            <div class="j-pill perfect"><span>PERFECT</span><strong id="res-perfect">0</strong></div>
+            <div class="j-pill great"><span>GREAT</span><strong id="res-great">0</strong></div>
+            <div class="j-pill good"><span>GOOD</span><strong id="res-good">0</strong></div>
+            <div class="j-pill miss"><span>MISS</span><strong id="res-miss">0</strong></div>
+          </div>
+
+          <div class="res-hands">
+            <div class="hand-stat lh">
+              <span>왼손 정확도 (LH 5손가락)</span>
+              <strong id="res-lh-acc">—</strong>
+            </div>
+            <div class="hand-stat rh">
+              <span>오른손 정확도 (RH 5손가락)</span>
+              <strong id="res-rh-acc">—</strong>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="btn-result-retry" type="button" class="btn btn-gold">↺ 다시 연주</button>
+            <button id="btn-result-next" type="button" class="btn btn-gold-outline">다음 단계 곡 ▶</button>
+            <button id="btn-result-lobby" type="button" class="btn btn-subtle">곡 목록</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <div id="settings-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-settings">
+        <div class="modal-header">
+          <h2 class="modal-title">건반 &amp; 사운드 설정</h2>
+          <button id="btn-close-settings" type="button" class="btn btn-icon" aria-label="닫기">✕</button>
+        </div>
+
+        <div class="settings-body">
+          <!-- Keyboard Presets & Custom Rebinding -->
+          <div class="setting-block">
+            <div class="setting-block-title">10손가락 키보드 배열 (각 건반 클릭 시 커스텀 변경 가능)</div>
+            <div id="settings-preset-list" class="preset-cards"></div>
+            <div id="rebind-piano" class="rebind-piano"></div>
+            <p id="rebind-hint" class="setting-hint">
+              변경할 건반을 클릭한 뒤 원하는 키를 누르세요. (왼손 약지·검지와 오른손 검지·약지가 검은 건반입니다)
+            </p>
+          </div>
+
+          <!-- Display Labels -->
+          <div class="setting-row">
+            <label for="sel-note-label">떨어지는 노트 표기</label>
+            <select id="sel-note-label" class="select-input">
+              <option value="pitch">실제 음계 표시 (C, D#, E...)</option>
+              <option value="finger">손가락 번호 (1~5)</option>
+              <option value="none">표시 안 함 (미니멀)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <label for="sel-key-label">건반 위 라벨 표시</label>
+            <select id="sel-key-label" class="select-input">
+              <option value="both">키보드 키 + 손가락 (A / L5)</option>
+              <option value="keys">키보드 키만</option>
+              <option value="finger">손가락만 (L5~R5)</option>
+              <option value="none">리얼 피아노 (숨김)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <label for="chk-mute-miss">미스(MISS) 시 해당 음 생략 (리얼 연주감)</label>
+            <input id="chk-mute-miss" type="checkbox" checked />
+          </div>
+
+          <!-- Audio Controls -->
+          <div class="setting-row">
+            <label for="rng-volume">마스터 음량 <span id="val-volume">82%</span></label>
+            <input id="rng-volume" type="range" min="0" max="100" value="82" />
+          </div>
+
+          <div class="setting-row">
+            <label for="rng-reverb">콘서트홀 울림 (Reverb) <span id="val-reverb">24%</span></label>
+            <input id="rng-reverb" type="range" min="0" max="55" value="24" />
+          </div>
+
+          <div class="setting-row">
+            <label for="rng-offset">오디오 싱크 보정 <span id="val-offset">0ms</span></label>
+            <input id="rng-offset" type="range" min="-150" max="150" step="5" value="0" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== IOS INSTALL GUIDE MODAL ==================== -->
+    <div id="ios-install-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-compact">
+        <div class="modal-header">
+          <h2 class="modal-title">앱 설치 안내</h2>
+          <button id="btn-close-ios" type="button" class="btn btn-icon" aria-label="닫기">✕</button>
+        </div>
+        <p class="modal-sub" id="install-guide-text">
+          Safari 하단의 <strong>공유(⎋)</strong> 버튼을 누른 뒤 <strong>홈 화면에 추가</strong>를 선택하면 앱처럼 전체화면으로 연주할 수 있습니다.
+        </p>
+        <button id="btn-ok-ios" type="button" class="btn btn-gold">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/piano-audio.js"></script>
+  <script src="./js/repertoire.js"></script>
+  <script src="./js/game.js"></script>
+  <script src="./js/pwa.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

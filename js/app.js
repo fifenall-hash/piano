@@ -39,7 +39,7 @@
     records: loadRecords(),
     selectedPieceId: pieces[0].id,
     activeChapterFilter: 'all',
-    collapsedChapters: new Set(['ch6-romantic', 'ch8-master']),
+    collapsedChapters: new Set(),
     previewingPieceId: null,
     rebindingLane: null,
     inGame: false

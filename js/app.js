@@ -6,7 +6,7 @@
   'use strict';
 
   const { PianoAudioEngine, midiToNoteName } = global.PianoAudio;
-  const { FINGER_LANES, KEY_PRESETS, formatKeyCodeLabel, pieces } = global.PianoRepertoire;
+  const { FINGER_LANES, CHAPTERS, KEY_PRESETS, formatKeyCodeLabel, pieces } = global.PianoRepertoire;
   const PianoRhythmGame = global.PianoRhythmGame;
   const pwa = global.PianoPWA;
 
@@ -38,7 +38,8 @@
     settings: loadSettings(),
     records: loadRecords(),
     selectedPieceId: pieces[0].id,
-    activeFilter: 'all',
+    activeChapterFilter: 'all',
+    collapsedChapters: new Set(['ch6-romantic', 'ch8-master']),
     previewingPieceId: null,
     rebindingLane: null,
     inGame: false
@@ -72,10 +73,25 @@
 
   function loadRecords() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_RECORDS) || '{}');
+      const recs = JSON.parse(localStorage.getItem(STORAGE_RECORDS) || '{}');
+      // Migrate legacy single-Beyer record gracefully into Ch.1 Lesson 2
+      ['both', 'right', 'left'].forEach((m) => {
+        if (recs[`beyer-101_${m}`] && !recs[`beyer-44_${m}`]) {
+          recs[`beyer-44_${m}`] = recs[`beyer-101_${m}`];
+        }
+      });
+      return recs;
     } catch (_) {
       return {};
     }
+  }
+
+  function isPieceCleared(pieceId) {
+    return Boolean(
+      state.records[`${pieceId}_both`] ||
+      state.records[`${pieceId}_right`] ||
+      state.records[`${pieceId}_left`]
+    );
   }
 
   function saveRecord(result) {
@@ -207,63 +223,184 @@
     renderSettingsKeys();
   }
 
-  // ==================== REPERTOIRE GRID ====================
-  function renderRepertoire() {
-    const grid = $('repertoire-grid');
-    grid.innerHTML = '';
+  // ==================== ACADEMY CHAPTER CURRICULUM ====================
+  function renderChapterTabs() {
+    const bar = $('chapter-filter-tabs');
+    if (!bar) return;
+    bar.innerHTML = '';
 
-    const filtered = pieces.filter((p) =>
-      state.activeFilter === 'all' ? true : p.tierGroup === state.activeFilter
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = `filter-btn${state.activeChapterFilter === 'all' ? ' active' : ''}`;
+    allBtn.textContent = `전체 챕터 (${pieces.length}곡)`;
+    allBtn.addEventListener('click', () => {
+      state.activeChapterFilter = 'all';
+      renderChapterTabs();
+      renderRepertoire();
+    });
+    bar.appendChild(allBtn);
+
+    CHAPTERS.forEach((ch) => {
+      const chPieces = pieces.filter((p) => p.chapterId === ch.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `filter-btn${state.activeChapterFilter === ch.id ? ' active' : ''}`;
+      btn.textContent = chPieces.length > 0
+        ? `${ch.code} ${ch.tier} (${chPieces.length})`
+        : `${ch.code} ${ch.tier} · 예정`;
+      btn.addEventListener('click', () => {
+        state.activeChapterFilter = ch.id;
+        state.collapsedChapters.delete(ch.id);
+        renderChapterTabs();
+        renderRepertoire();
+      });
+      bar.appendChild(btn);
+    });
+  }
+
+  function renderRepertoire() {
+    const list = $('chapter-list');
+    if (!list) return;
+    list.innerHTML = '';
+
+    // Overall academy progress
+    const totalPlayable = pieces.length;
+    const totalCleared = pieces.filter((p) => isPieceCleared(p.id)).length;
+    const pct = totalPlayable > 0 ? Math.round((totalCleared / totalPlayable) * 100) : 0;
+    const progText = $('academy-progress-text');
+    const progFill = $('academy-progress-fill');
+    if (progText) progText.textContent = `${totalCleared} / ${totalPlayable}곡 수료 (${pct}%)`;
+    if (progFill) progFill.style.width = `${pct}%`;
+
+    const visibleChapters = CHAPTERS.filter((ch) =>
+      state.activeChapterFilter === 'all' ? true : ch.id === state.activeChapterFilter
     );
 
-    filtered.forEach((piece) => {
-      const card = document.createElement('article');
-      const isSelected = piece.id === state.selectedPieceId;
-      const isPreviewing = piece.id === state.previewingPieceId;
-      const recKey = `${piece.id}_${state.settings.handMode}`;
-      const rec = state.records[recKey];
+    visibleChapters.forEach((ch) => {
+      const chPieces = pieces.filter((p) => p.chapterId === ch.id);
+      const clearedCount = chPieces.filter((p) => isPieceCleared(p.id)).length;
+      const isComplete = chPieces.length > 0 && clearedCount === chPieces.length && chPieces.length >= 3;
+      const isCollapsed = state.activeChapterFilter === 'all' && state.collapsedChapters.has(ch.id);
 
-      card.className = `piece-card${isSelected ? ' selected' : ''}`;
-      card.innerHTML = `
-        <div class="piece-top">
-          <span class="piece-tier" style="color:${piece.accent}; border-color:${piece.accent}55;">
-            LV.${piece.level} · ${piece.tier}
-          </span>
-          <span class="piece-curriculum">${piece.curriculum}</span>
-        </div>
-        <h3 class="piece-title">${piece.title}</h3>
-        <p class="piece-sub">${piece.subtitle}</p>
-        <p class="piece-desc">${piece.description}</p>
-        <div class="piece-meta">
-          <span class="meta-tag">${piece.keySignature}</span>
-          <span class="meta-tag">${piece.timeSignature}</span>
-          <span class="meta-tag">${piece.bpm} BPM</span>
-          <span class="meta-tag">${piece.noteCount} notes (LH ${piece.lhCount} · RH ${piece.rhCount})</span>
-        </div>
-        <div class="piece-footer">
-          <div class="piece-best">
-            ${rec ? `BEST <strong>${rec.grade}</strong> · ${rec.accuracy}%${rec.fullCombo ? ' · FC' : ''}` : '미연주'}
+      const section = document.createElement('section');
+      section.className = `chapter-section${isComplete ? ' completed' : ''}${isCollapsed ? ' collapsed' : ''}`;
+
+      let pillClass = 'chapter-progress-pill';
+      let pillText = '';
+      if (chPieces.length === 0) {
+        pillClass += ' upcoming';
+        pillText = '2차 업데이트 예정';
+      } else if (isComplete) {
+        pillClass += ' done';
+        pillText = `★ 수료 완료 (${clearedCount}/${chPieces.length})`;
+      } else {
+        pillText = `${clearedCount} / ${chPieces.length}곡 수료`;
+      }
+
+      section.innerHTML = `
+        <button type="button" class="chapter-header" aria-expanded="${!isCollapsed}">
+          <div class="chapter-header-left">
+            <div class="chapter-code-badge" style="color:${ch.accent}; border-color:${ch.accent}55;">
+              <strong>${ch.code}</strong>
+              <span>${ch.tier}</span>
+            </div>
+            <div class="chapter-title-block">
+              <h3 class="chapter-title">${ch.title}</h3>
+              <p class="chapter-subtitle">${ch.subtitle}</p>
+            </div>
           </div>
-          <button type="button" class="btn-preview${isPreviewing ? ' playing' : ''}" data-preview="${piece.id}">
-            ${isPreviewing ? '■ 정지' : '▶ 미리듣기'}
-          </button>
+          <div class="chapter-header-right">
+            <span class="${pillClass}">${pillText}</span>
+            <span class="chapter-chevron">▾</span>
+          </div>
+        </button>
+        <div class="chapter-body">
+          <p class="chapter-desc">${ch.description}</p>
+          <div class="repertoire-grid"></div>
         </div>
       `;
 
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.btn-preview')) return;
-        state.selectedPieceId = piece.id;
+      const headerBtn = section.querySelector('.chapter-header');
+      headerBtn.addEventListener('click', () => {
+        if (state.collapsedChapters.has(ch.id)) state.collapsedChapters.delete(ch.id);
+        else state.collapsedChapters.add(ch.id);
         renderRepertoire();
-        updateLaunchDock();
       });
 
-      const previewBtn = card.querySelector('.btn-preview');
-      previewBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        togglePreview(piece);
+      const grid = section.querySelector('.repertoire-grid');
+
+      // Render playable pieces in this chapter
+      chPieces.forEach((piece) => {
+        const card = document.createElement('article');
+        const isSelected = piece.id === state.selectedPieceId;
+        const isPreviewing = piece.id === state.previewingPieceId;
+        const recKey = `${piece.id}_${state.settings.handMode}`;
+        const rec = state.records[recKey];
+
+        card.className = `piece-card${isSelected ? ' selected' : ''}`;
+        card.innerHTML = `
+          <div class="piece-top">
+            <span class="piece-tier" style="color:${piece.accent}; border-color:${piece.accent}55;">
+              ${ch.number}-${piece.lesson} · ${piece.tier}
+            </span>
+            <span class="piece-curriculum">${piece.curriculum}</span>
+          </div>
+          <h4 class="piece-title">${piece.title}</h4>
+          <p class="piece-sub">${piece.subtitle}</p>
+          <p class="piece-desc">${piece.description}</p>
+          <div class="piece-meta">
+            <span class="meta-tag">${piece.keySignature}</span>
+            <span class="meta-tag">${piece.timeSignature}</span>
+            <span class="meta-tag">${piece.bpm} BPM</span>
+            <span class="meta-tag">${piece.noteCount} notes (LH ${piece.lhCount} · RH ${piece.rhCount})</span>
+          </div>
+          <div class="piece-footer">
+            <div class="piece-best">
+              ${rec ? `BEST <strong>${rec.grade}</strong> · ${rec.accuracy}%${rec.fullCombo ? ' · FC' : ''}` : '미연주'}
+            </div>
+            <button type="button" class="btn-preview${isPreviewing ? ' playing' : ''}" data-preview="${piece.id}">
+              ${isPreviewing ? '■ 정지' : '▶ 미리듣기'}
+            </button>
+          </div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.btn-preview')) return;
+          state.selectedPieceId = piece.id;
+          renderRepertoire();
+          updateLaunchDock();
+        });
+
+        const previewBtn = card.querySelector('.btn-preview');
+        previewBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePreview(piece);
+        });
+
+        grid.appendChild(card);
       });
 
-      grid.appendChild(card);
+      // Render upcoming Phase-2 roadmap slots if chapter has fewer than 3 playable pieces
+      if (chPieces.length < 3 && Array.isArray(ch.plannedTitles)) {
+        const existingLessons = new Set(chPieces.map((p) => p.lesson));
+        ch.plannedTitles.forEach((plannedTitle, idx) => {
+          const lessonNum = idx + 1;
+          if (existingLessons.has(lessonNum)) return;
+          const up = document.createElement('article');
+          up.className = 'piece-card upcoming';
+          up.innerHTML = `
+            <div class="piece-top">
+              <span class="upcoming-tag">${ch.number}-${lessonNum} · 2차 수록 예정</span>
+              <span class="piece-curriculum">${ch.code}</span>
+            </div>
+            <h4 class="piece-title">${plannedTitle.replace(' (2차 예정)', '')}</h4>
+            <p class="piece-desc">2차 커리큘럼 업데이트에서 원곡 악보와 실제 손가락 운지 채보로 추가될 예정입니다.</p>
+          `;
+          grid.appendChild(up);
+        });
+      }
+
+      list.appendChild(section);
     });
   }
 
@@ -300,7 +437,7 @@
   // ==================== LAUNCH DOCK ====================
   function updateLaunchDock() {
     const piece = getSelectedPiece();
-    $('dock-tier-badge').textContent = `LV.${piece.level} ${piece.tier}`;
+    $('dock-tier-badge').textContent = `${piece.chapterCode || 'CH'} · ${piece.chapterNumber || 1}-${piece.lesson || 1}`;
     $('dock-song-title').textContent = piece.title;
     $('dock-song-meta').textContent = `${piece.keySignature} · ${piece.timeSignature} · ${Math.round(piece.bpm * state.settings.tempoRate)} BPM`;
 
@@ -323,7 +460,7 @@
     const piece = getSelectedPiece();
 
     const handLabel = { both: '양손 (10키)', right: '오른손 연습', left: '왼손 연습' }[state.settings.handMode];
-    $('hud-title').textContent = `LV.${piece.level} ${piece.title}`;
+    $('hud-title').textContent = `${piece.chapterNumber}-${piece.lesson} ${piece.title}`;
     $('hud-sub').textContent = `${piece.keySignature} · ${handLabel} · ${Math.round(state.settings.tempoRate * 100)}% 템포`;
     $('pause-piece-label').textContent = `${piece.title} (${piece.curriculum})`;
     $('pause-overlay').classList.add('hidden');
@@ -509,15 +646,6 @@
           triggerSoundcheckLane(laneIdx, false);
         }
       }
-    });
-
-    // Curriculum Filter Tabs
-    document.querySelectorAll('.filter-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.activeFilter = btn.dataset.filter;
-        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        renderRepertoire();
-      });
     });
 
     // Hand Mode Selector
@@ -725,6 +853,7 @@
   // ==================== INIT ====================
   renderHeroPresets();
   renderMiniPiano();
+  renderChapterTabs();
   renderRepertoire();
   updateLaunchDock();
   bindEvents();

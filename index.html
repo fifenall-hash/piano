@@ -72,8 +72,8 @@
             </div>
             <h1 class="hero-title">열 손가락 운지로 연주하는 정통 클래식 피아노</h1>
             <p class="hero-desc">
-              입문 <strong>바이엘</strong>부터 <strong>부르크뮐러 · 체르니 100 · 소나티네 · 체르니 30 · 베토벤 · 모차르트 · 월광 3악장(PRO)</strong>까지.
-              실제 피아노 곡의 음정과 손가락 운지를 10건반 그랜드 피아노에 그대로 옮겼습니다.
+              실제 피아노 학원 커리큘럼처럼 <strong>Ch.1 바이엘</strong> → <strong>Ch.2 체르니 100</strong> → <strong>Ch.3 소나티네·인벤션</strong> → <strong>Ch.4 체르니 30</strong> → <strong>Ch.5~8 전공·마스터</strong>까지.
+              실제 곡의 음정과 손가락 운지를 10건반 그랜드 피아노에 그대로 옮겼습니다.
             </p>
             <div class="hero-preset-row">
               <span class="preset-label">키보드 배열:</span>
@@ -97,23 +97,28 @@
           </div>
         </section>
 
-        <!-- Curriculum Filter Bar -->
-        <div class="section-head">
+        <!-- Academy Curriculum Header & Overall Progress -->
+        <div class="section-head academy-head">
           <div>
-            <h2 class="section-title">REPERTOIRE CURRICULUM</h2>
-            <p class="section-sub">입문(바이엘)부터 프로(월광 3악장)까지 단계별 클래식 명곡 9선</p>
+            <h2 class="section-title">PIANO ACADEMY CURRICULUM</h2>
+            <p class="section-sub">실제 피아노 학원 진도표 기반 8챕터 커리큘럼 (1차: Ch.1~Ch.4 완결 + 상급 대표곡 · 2차: Ch.5~Ch.8 확장)</p>
           </div>
-          <div class="filter-tabs" role="tablist" aria-label="과정 필터">
-            <button type="button" class="filter-btn active" data-filter="all">전체 (9)</button>
-            <button type="button" class="filter-btn" data-filter="beginner">입문·초급</button>
-            <button type="button" class="filter-btn" data-filter="intermediate">중급 (체르니100)</button>
-            <button type="button" class="filter-btn" data-filter="advanced">상급 (체르니30+)</button>
-            <button type="button" class="filter-btn" data-filter="pro">PRO</button>
+          <div class="academy-progress-box">
+            <div class="academy-progress-top">
+              <span>학원 수료 진도</span>
+              <strong id="academy-progress-text">0 / 14곡 수료</strong>
+            </div>
+            <div class="academy-progress-bar">
+              <div id="academy-progress-fill" class="academy-progress-fill"></div>
+            </div>
           </div>
         </div>
 
-        <!-- Repertoire Grid -->
-        <section id="repertoire-grid" class="repertoire-grid" aria-label="클래식 피아노 곡 목록"></section>
+        <!-- Chapter Quick-Filter Bar -->
+        <div id="chapter-filter-tabs" class="filter-tabs chapter-tabs" role="tablist" aria-label="챕터 선택"></div>
+
+        <!-- Academy Chapter Accordion List -->
+        <section id="chapter-list" class="chapter-list" aria-label="피아노 학원 챕터 목록"></section>
 
         <!-- Performance Launch Dock -->
         <section class="launch-dock">
@@ -359,7 +364,9 @@
   </div>
 
   <script src="./js/piano-audio.js"></script>
-  <script src="./js/repertoire.js"></script>
+  <script src="./js/repertoire-core.js"></script>
+  <script src="./js/chapters-basic.js"></script>
+  <script src="./js/chapters-advanced.js"></script>
   <script src="./js/game.js"></script>
   <script src="./js/pwa.js"></script>
   <script src="./js/app.js"></script>

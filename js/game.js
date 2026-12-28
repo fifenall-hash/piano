@@ -229,10 +229,15 @@
       };
 
       this._onResize = () => this.resize();
+      this._onOrientationChange = () => setTimeout(() => this.resize(), 120);
 
       window.addEventListener('keydown', this._onKeyDown);
       window.addEventListener('keyup', this._onKeyUp);
       window.addEventListener('resize', this._onResize);
+      window.addEventListener('orientationchange', this._onOrientationChange);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', this._onResize);
+      }
       this.canvas.addEventListener('pointerdown', this._onPointerDown);
       this.canvas.addEventListener('pointermove', this._onPointerMove);
       this.canvas.addEventListener('pointerup', this._onPointerUp);
@@ -245,6 +250,10 @@
       window.removeEventListener('keydown', this._onKeyDown);
       window.removeEventListener('keyup', this._onKeyUp);
       window.removeEventListener('resize', this._onResize);
+      window.removeEventListener('orientationchange', this._onOrientationChange);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', this._onResize);
+      }
       this.canvas.removeEventListener('pointerdown', this._onPointerDown);
       this.canvas.removeEventListener('pointermove', this._onPointerMove);
       this.canvas.removeEventListener('pointerup', this._onPointerUp);
@@ -275,8 +284,14 @@
       const stripH = w < 520 ? 22 : 28;
       const highwayTop = stripY + stripH + 8;
 
-      const pianoH = Math.max(122, Math.min(205, Math.floor(h * 0.255)));
-      const bottomPad = 10;
+      const basePianoH = Math.max(122, Math.min(205, Math.floor(h * 0.255)));
+      const isPortrait = window.innerHeight > window.innerWidth;
+      const maxPortraitPianoH = Math.max(basePianoH, h - highwayTop - 165);
+      const pianoH = isPortrait
+        ? Math.min(Math.round(basePianoH * 2.5), maxPortraitPianoH)
+        : basePianoH;
+
+      const bottomPad = isPortrait ? 6 : 10;
       const pianoY = h - pianoH - bottomPad;
       const feltH = 12;
       const hitY = pianoY - feltH * 0.5;

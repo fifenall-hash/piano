@@ -42,8 +42,86 @@
     collapsedChapters: new Set(),
     previewingPieceId: null,
     rebindingLane: null,
-    inGame: false
+    inGame: false,
+    userExitedFullscreen: false,
+    fullscreenTransitionUntil: 0
   };
+
+  // ==================== IMMERSIVE FULLSCREEN HELPERS ====================
+  const isTouchDevice = () =>
+    window.matchMedia('(pointer: coarse)').matches ||
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0;
+
+  function isFullscreenSupported() {
+    const el = document.documentElement;
+    return Boolean(
+      document.fullscreenEnabled ||
+      document.webkitFullscreenEnabled ||
+      el.requestFullscreen ||
+      el.webkitRequestFullscreen
+    );
+  }
+
+  function isFullscreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      window.matchMedia('(display-mode: fullscreen)').matches
+    );
+  }
+
+  function requestImmersiveFullscreen() {
+    if (!isFullscreenSupported() || isFullscreenActive()) return;
+    const el = document.documentElement;
+    state.fullscreenTransitionUntil = performance.now() + 450;
+    try {
+      if (el.requestFullscreen) {
+        const res = el.requestFullscreen({ navigationUI: 'hide' });
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => {
+            try { el.requestFullscreen().catch(() => {}); } catch (_) {}
+          });
+        }
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    } catch (_) {}
+  }
+
+  function exitImmersiveFullscreen() {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) return;
+    state.fullscreenTransitionUntil = performance.now() + 450;
+    try {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } catch (_) {}
+  }
+
+  function toggleImmersiveFullscreen() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      state.userExitedFullscreen = true;
+      exitImmersiveFullscreen();
+    } else {
+      state.userExitedFullscreen = false;
+      requestImmersiveFullscreen();
+    }
+  }
+
+  function updateFullscreenButtons() {
+    const active = isFullscreenActive();
+    const supported = isFullscreenSupported();
+    ['btn-fullscreen-top', 'btn-fullscreen-hud'].forEach((id) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.classList.toggle('hidden', !supported);
+      btn.textContent = active ? '⤢' : '⛶';
+      btn.title = active ? '전체화면 종료' : '전체화면 전환';
+    });
+  }
 
   function loadSettings() {
     try {
@@ -457,6 +535,9 @@
   function startSelectedPiece() {
     audio.stopPreview();
     state.previewingPieceId = null;
+    if (isTouchDevice() && !state.userExitedFullscreen) {
+      requestImmersiveFullscreen();
+    }
     const piece = getSelectedPiece();
 
     const handLabel = { both: '양손 (10키)', right: '오른손 연습', left: '왼손 연습' }[state.settings.handMode];
@@ -693,6 +774,32 @@
       e.currentTarget.blur();
       if (game) game.togglePause();
     });
+    $('btn-fullscreen-top')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      toggleImmersiveFullscreen();
+    });
+    $('btn-fullscreen-hud')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      toggleImmersiveFullscreen();
+    });
+
+    // Auto-enter fullscreen on first touch interaction on tablets/phones (hides system bottom bar)
+    const onFirstTouchGesture = () => {
+      if (isTouchDevice() && !state.userExitedFullscreen && !isFullscreenActive()) {
+        requestImmersiveFullscreen();
+      }
+      window.removeEventListener('pointerdown', onFirstTouchGesture, true);
+    };
+    window.addEventListener('pointerdown', onFirstTouchGesture, { capture: true, passive: true });
+
+    const onFullscreenChanged = () => {
+      updateFullscreenButtons();
+      if (game && game.running) {
+        setTimeout(() => game.resize(), 80);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChanged);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChanged);
     $('btn-resume').addEventListener('click', (e) => {
       e.currentTarget.blur();
       if (game) game.resume();
@@ -807,6 +914,8 @@
     });
 
     window.addEventListener('blur', () => {
+      // Ignore transient focus flicker immediately during fullscreen transition
+      if (performance.now() < state.fullscreenTransitionUntil) return;
       handleAppSuspend('blur');
     });
 
@@ -856,6 +965,7 @@
   renderChapterTabs();
   renderRepertoire();
   updateLaunchDock();
+  updateFullscreenButtons();
   bindEvents();
   showScreen('lobby');
 })(window);

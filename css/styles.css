@@ -36,12 +36,14 @@ body {
   font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
 #app {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -171,6 +173,7 @@ body {
 }
 
 .btn-icon-sm {
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -1008,10 +1011,22 @@ body {
 #play-screen {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   z-index: 40;
   background: #09080d;
   display: flex;
   flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Portrait layout: taller lobby soundcheck piano keys */
+@media (orientation: portrait) {
+  .mini-piano-keys {
+    height: 220px;
+  }
 }
 
 .game-hud {

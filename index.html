@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0c0b10" />
   <meta name="description" content="PIANO — 왼손·오른손 열 손가락으로 실제 클래식 피아노 명곡(바이엘~체르니~월광 소나타)을 연주하는 10건반 피아노 리듬액션 게임." />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PIANO" />
@@ -35,6 +36,9 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="btn-fullscreen-top" type="button" class="btn btn-icon" title="전체화면 전환" aria-label="전체화면 전환">
+          ⛶
+        </button>
         <button id="btn-install-top" type="button" class="btn btn-gold-outline" title="앱 간편 설치">
           <span>⬇</span>
           <span>앱 설치</span>
@@ -176,6 +180,7 @@
       <header id="game-hud" class="game-hud">
         <div class="hud-left">
           <button id="btn-pause" type="button" class="btn btn-icon-sm" title="일시정지 (ESC)">⏸</button>
+          <button id="btn-fullscreen-hud" type="button" class="btn btn-icon-sm" title="전체화면 전환" aria-label="전체화면 전환">⛶</button>
           <div class="hud-piece">
             <div id="hud-title" class="hud-title">Piece Title</div>
             <div id="hud-sub" class="hud-sub">C Major · 100% Tempo</div>
